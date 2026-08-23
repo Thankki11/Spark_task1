@@ -40,7 +40,8 @@ def main():
     print("\n[!] SortMergeJoin → CẢ 2 bảng phải shuffle!")
     print("[!] Mở localhost:4040 → SQL → xem Physical Plan → 'SortMergeJoin'\n")
 
-    df_joined = df_sales.join(df_products, on="product", how="left") \
+    df_products_renamed = df_products.withColumnRenamed("category", "product_category")
+    df_joined = df_sales.join(df_products_renamed, on="product", how="left") \
         .withColumn("total_revenue",
                     F.col("quantity") * F.col("unit_price") *
                     (1 - F.col("discount_pct") / 100))
@@ -61,7 +62,7 @@ def main():
     print(f"\n[INFO] Output: {output_dir}")
 
     print("\n⏳ Giữ session 120s để xem UI...")
-    time.sleep(120)
+    time.sleep(2000)
     spark.stop()
 
 if __name__ == "__main__":

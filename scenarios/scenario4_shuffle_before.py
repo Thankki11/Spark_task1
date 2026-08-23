@@ -22,8 +22,10 @@ import time
 def main():
     spark = SparkSession.builder \
         .appName("[BEFORE] Scenario4 - Too Many Shuffle Partitions") \
-        .config("spark.sql.adaptive.enabled", "false") \
+        .config("spark.sql.adaptive.enabled", "true") \
+        .config("spark.sql.adaptive.coalescePartitions.enabled", "true") \
         .config("spark.sql.shuffle.partitions", "200") \
+        .config("spark.sql.adaptive.advisoryPartitionSizeInBytes", "32MB") \
         .getOrCreate()
 
     print("\n" + "="*60)
@@ -41,7 +43,7 @@ def main():
   """)
 
     csv_path = "/opt/spark/data/heavy_sales_data.csv"
-    df = spark.read.csv(csv_path, header=True, inferSchema=True)
+    df = spark.read.csv(csv_path, header=True, inferSchema=True) #job 0 + job 1
 
     df_with_revenue = df.withColumn(
         "total_revenue", F.col("quantity") * F.col("unit_price") *
@@ -58,19 +60,18 @@ def main():
             F.sum("total_revenue").alias("total_revenue"),
             F.avg("unit_price").alias("avg_price"),
             F.sum(F.when(F.col("is_returned") == 1, 1).otherwise(0)).alias("returns")
-        ) \
-        .sort(F.desc("total_revenue"))
+        )
 
-    print(f"[INFO] Số partitions sau shuffle: {df_report.rdd.getNumPartitions()}")
-    df_report.show(20, truncate=False)
+    df_report.show(20, truncate=False) # job 2
 
     output_dir = "/opt/spark/work-dir/scenario4_before_output"
-    df_report.write.mode("overwrite").csv(output_dir, header=True)
+
+    df_report.write.mode("overwrite").csv(output_dir, header=True) # job 2
     print(f"\n[INFO] Output: {output_dir}")
     print("[INFO] Xem số files tạo ra = số partitions (200 files nhỏ!)")
 
     print("\n⏳ Giữ session 120s để xem UI...")
-    time.sleep(120)
+    time.sleep(2000)
     spark.stop()
 
 if __name__ == "__main__":

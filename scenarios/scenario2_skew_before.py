@@ -23,6 +23,7 @@ def main():
         .appName("[BEFORE] Scenario2 - Data Skew") \
         .config("spark.sql.adaptive.enabled", "false") \
         .config("spark.sql.adaptive.skewJoin.enabled", "false") \
+        .config("spark.sql.shuffle.partitions", "40") \
         .getOrCreate()
 
     print("\n" + "="*60)

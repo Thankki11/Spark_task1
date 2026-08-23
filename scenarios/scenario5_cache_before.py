@@ -20,7 +20,9 @@ import time
 def main():
       spark = SparkSession.builder \
           .appName("[BEFORE] Scenario5 - No Cache") \
-          .config("spark.sql.adaptive.enabled", "false") \
+          .config("spark.sql.adaptive.enabled", "true") \
+          .config("spark.sql.adaptive.advisoryPartitionSizeInBytes", "32MB") \
+          .config("spark.sql.adaptive.coalescePartitions.enabled", "true") \
           .config("spark.task.maxFailures", "1") \
           .getOrCreate()
 
@@ -51,10 +53,10 @@ def main():
               F.sum("total_revenue").alias("total_revenue"),
               F.avg("unit_price").alias("avg_price")
           ) \
-          .sort(F.desc("total_revenue"))
+      
 
       print("[!] Action 1: show() → tính pipeline lần 1...")
-    
+      df_report.persist(StorageLevel.MEMORY_ONLY)
       df_report.show(10, truncate=False) #query 2
 
       print("\n[!] Action 2: count() → tính pipeline lần 2 (đọc file lại!)")
@@ -65,6 +67,7 @@ def main():
       output_dir = "/opt/spark/work-dir/scenario5_before_output"
       df_report.coalesce(1).write.mode("overwrite").csv(output_dir, header=True) #query 4
 
+      df_report.unpersist()
       print(f"\n[INFO] Output: {output_dir}")
       print("[INFO] Mở localhost:4040 → Jobs → đếm số jobs (= 3 lần tính lại)")
       print("\n⏳ Giữ session 60000s để xem UI...")
